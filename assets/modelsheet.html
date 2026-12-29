@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#11161b;color:#dfe7ee;font:12px system-ui}
+canvas{display:block}
+</style></head><body>
+<canvas id="cv"></canvas>
+<script type="importmap">{ "imports": { "three": "../vpack/vendor/three/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '../vpack/vendor/three/jsm/loaders/GLTFLoader.js';
+const MODELS=[
+ ['models/vehicles/van.glb','van'],['models/vehicles/taxi.glb','taxi'],['models/vehicles/sedan.glb','sedan'],
+ ['models/vehicles/sedan-sports.glb','sedan-sports'],['models/vehicles/suv.glb','suv'],['models/vehicles/suv-luxury.glb','suv-luxury'],
+ ['models/vehicles/hatchback-sports.glb','hatchback'],['models/vehicles/delivery.glb','delivery'], ['models/people/character-a.glb','char-a'],['models/people/character-c.glb','char-c'],['models/people/character-f.glb','char-f'],
+ ['models/people/character-j.glb','char-j'],['models/people/character-n.glb','char-n'],['models/people/character-q.glb','char-q'],
+ ['models/props/detail-awning.glb','awning'],['models/props/detail-parasol-a.glb','parasol'],
+ ['models/props/light-square.glb','traffic-light'],['models/props/dumpster.glb','dumpster'],
+ ['models/props/construction-barrier.glb','barrier'],['models/props/bench.glb','bench'],
+ ['models/props/tree_pineRoundA.glb','tree'],['models/props/plant_bush.glb','bush']];
+const T=250, COLS=7, ROWS=Math.ceil(MODELS.length/COLS);
+const cv=document.getElementById('cv'); cv.width=COLS*T; cv.height=ROWS*T+8;
+const ctx=cv.getContext('2d'); ctx.fillStyle='#11161b'; ctx.fillRect(0,0,cv.width,cv.height);
+const renderer=new THREE.WebGLRenderer({antialias:true, alpha:false, preserveDrawingBuffer:true});
+renderer.setSize(T,T); renderer.toneMapping=THREE.ACESFilmicToneMapping;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x1a2028);
+scene.add(new THREE.HemisphereLight(0xdfeaf5,0x40382e,2.2));
+const d=new THREE.DirectionalLight(0xffffff,2.4); d.position.set(3,5,4); scene.add(d);
+const cam=new THREE.PerspectiveCamera(35,1,0.01,500);
+const loader=new GLTFLoader();
+for(let i=0;i<MODELS.length;i++){
+  const [p,label]=MODELS[i];
+  try{
+    const g=await loader.loadAsync(p);
+    const o=g.scene;
+    scene.add(o);
+    const box=new THREE.Box3().setFromObject(o); const size=box.getSize(new THREE.Vector3()); const c=box.getCenter(new THREE.Vector3());
+    const r=Math.max(size.x,size.y,size.z)*1.9;
+    cam.position.set(c.x+r*0.72,c.y+r*0.42,c.z+r*0.72); cam.lookAt(c); cam.updateProjectionMatrix();
+    renderer.render(scene,cam);
+    const x=(i%COLS)*T, y=Math.floor(i/COLS)*T;
+    ctx.drawImage(renderer.domElement,x,y);
+    ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(x,y+T-20,T,20);
+    ctx.fillStyle='#cfe0ec'; ctx.font='12px system-ui'; ctx.fillText(label,x+6,y+T-6);
+    scene.remove(o);
+  }catch(e){ console.log('FAIL',p,e.message); }
+}
+window.__ready=true;
+</script></body></html>

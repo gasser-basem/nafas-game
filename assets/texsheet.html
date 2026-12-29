@@ -1,0 +1,24 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#11161b;color:#dfe7ee;font:12px system-ui;padding:16px}
+h2{font-size:13px;margin:14px 0 8px;color:#8ba3b4;letter-spacing:.5px;text-transform:uppercase}
+.g{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+.c{background:#1a2028;border-radius:6px;overflow:hidden}
+.c img{width:100%;display:block;aspect-ratio:1;object-fit:cover}
+.c span{display:block;padding:4px 5px;font-size:9.5px;color:#9fb3c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style></head><body>
+<div id="out"></div>
+<script>
+const groups={
+ 'buildings':['brick_wall_001','beige_wall_001','white_stucco_02','chipped_concrete','rectangular_facade_tiles','blue_plaster_weathered','concrete_wall_006','clay_roof_tiles'],
+ 'ground':['asphalt_02','asphalt_04','concrete_pavers_02','brick_pavement_03','concrete_pavement'],
+ 'shops':['painted_metal_shutter','corrugated_iron','metal_grate_rusty']};
+const out=document.getElementById('out');
+for(const [g,list] of Object.entries(groups)){
+  const h=document.createElement('h2'); h.textContent=g+'  ('+list.length+')'; out.appendChild(h);
+  const d=document.createElement('div'); d.className='g';
+  for(const n of list){
+    d.insertAdjacentHTML('beforeend',`<div class="c"><img src="textures/${g}/${n}.webp"><span>${n}</span></div>`);
+  }
+  out.appendChild(d);
+}
+</script></body></html>

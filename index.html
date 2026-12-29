@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a1622">
+<meta name="description" content="المشروع — لعبة ميكروباص في شوارع إسكندرية. بيانات الطرق والمباني من OpenStreetMap (ODbL).">
+<title>المشروع — ميكروباص إسكندرية</title>
+<link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="phone.css">
+  <link rel="stylesheet" href="phone-ingame.css">
+  <link rel="stylesheet" href="hudgrid.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="نَفَس">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#0b1a26">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tint" class="tint"></div>
+
+<div id="loading">
+  <div class="ldCard">
+    <div class="ldTitle">المشروع</div>
+    <div class="ldBar"><i id="ldFill"></i></div>
+    <div class="ldMsg" id="ldMsg">بنجهّز إسكندرية…</div>
+  </div>
+</div>
+
+<!-- ================= cockpit frame (photo layer over the canvas) ================= -->
+<div id="cabFrame" class="cabFrame">
+  <img id="cabFrameImg" src="assets/cockpit/cab_frame_wide.webp" alt="">
+  <img id="cabWheel" class="cabWheel" src="assets/cockpit/wheel.webp" alt="">
+</div>
+
+<!-- ================= HUD ================= -->
+<div id="hud" class="hidden">
+  <div class="panel mini">
+    <div class="miniName" id="district">—</div>
+    <div class="miniRing" id="miniRing">
+      <canvas id="minimap" width="220" height="220"></canvas>
+    </div>
+  </div>
+
+  <div class="panel stats">
+    <div class="stat"><b id="money">0</b><span>جنيه</span></div>
+    <div class="sep"></div>
+    <div class="stat"><b id="pax">0</b><span>ركاب</span></div>
+    <div class="stat"><b id="clock">9:00</b><span>الساعة</span></div>
+    <div class="vitals">
+      <div class="vRow"><i>جوع</i><span class="vBar"><b id="hungerFill"></b></span></div>
+      <div class="vRow"><i>تعب</i><span class="vBar"><b id="energyFill"></b></span></div>
+    </div>
+  </div>
+
+  <div class="panel dash">
+    <div class="dial" id="dial">
+      <i class="dialArc" id="dialArc"></i>
+      <div class="dialCenter">
+        <b id="speed">0</b>
+        <span>كم/س</span>
+        <em id="gear">N</em>
+      </div>
+    </div>
+    <div class="rpm"><i id="rpmfill"></i></div>
+  </div>
+
+  <div class="fuelSide" id="fuelWrap">
+    <div class="fuelLabel">بنزين <b id="fuelL">0</b> لتر</div>
+    <div class="fuelBar"><i id="fuelFill"></i></div>
+  </div>
+
+  <button id="btnTablet" class="roundBtn tabletBtn">تليفون</button>
+  <button id="btnHomeDoor" class="roundBtn homeDoorBtn hidden">ادخل البيت</button>
+
+  <!-- ============ big map ============ -->
+  <div id="bigMap" class="bigMap hidden">
+    <canvas id="bigMapCanvas"></canvas>
+    <button id="bmClose" class="bmCloseX" aria-label="قفل الخريطة">✕</button>
+    <div class="bmTop"><span id="bmWhere" class="bmWhere">—</span></div>
+    <div class="bmSide">
+      <button id="bmIn" class="bmBtn">+</button>
+      <button id="bmOut" class="bmBtn">−</button>
+      <button id="bmCenter" class="bmBtn bmHere">أنا هنا</button>
+    </div>
+    <div id="bmInfo" class="bmInfo hidden"><b id="bmInfoName">—</b><span id="bmInfoSub">—</span>
+      <div class="bmInfoRow"><button id="bmInfoGo">ودّيني</button><button id="bmInfoSave">احفظ دبوس</button><button id="bmInfoDel">امسح</button><button id="bmInfoX">✕</button></div>
+    </div>
+    <div id="bmDest" class="bmDest hidden">
+      <span id="bmDist" class="bmDist">—</span>
+      <button id="bmGo" class="bmGo">روح هنا</button>
+      <button id="bmClear" class="bmClear">مسح</button>
+    </div>
+    <div class="bmHint" id="bmHint">دوس على الخريطة تحط دبوس، واسحب بإصبعك</div>
+  </div>
+
+  <!-- ============ in-cabin tablet ============ -->
+  <div id="tablet" class="tablet hidden">
+    <div class="tbTop"><span id="tbClock">--:--</span><span id="tbTrip" class="tbTrip">العداد: 0 جنيه · 0 مشوار</span><span id="tbDistrict">—</span></div>
+    <div class="tbGrid">
+      <div class="tbCell"><b id="tbSpeed">0</b><span>كم/س</span></div>
+      <div class="tbCell"><b id="tbGear">N</b><span>غيار</span></div>
+      <div class="tbCell"><b id="tbFuel">0</b><span>لتر</span></div>
+      <div class="tbCell"><b id="tbMoney">0</b><span>جنيه</span></div>
+      <div class="tbCell"><b id="tbPax">0</b><span>ركاب</span></div>
+    </div>
+    <div class="tbBar"><i id="tbFuelFill"></i></div>
+    <div class="tbBtns">
+      <button id="tbFuelBtn">بنزين</button>
+      <button id="tbRadio">راديو</button>
+      <button id="tbShop">جراج</button>
+    </div>
+  </div>
+
+  <!-- ============ fuel panel ============ -->
+  <div id="fuelPanel" class="modal hidden">
+    <div class="card fpCard">
+      <h2 id="fpTitle">محطة بنزين</h2>
+      <div class="fpSub" id="fpSub">سعر اللتر —</div>
+      <div class="fpTank"><i id="fpTankFill"></i><span id="fpTankTxt">0 / 60 لتر</span></div>
+      <div class="fpRow">
+        <button id="fp10">١٠ لتر</button>
+        <button id="fp20">٢٠ لتر</button>
+        <button id="fpFull">فُل التنك</button>
+      </div>
+      <div class="fpNote" id="fpNote"></div>
+      <button id="fpClose" class="menuGhost">اقفل</button>
+    </div>
+  </div>
+
+  <div id="clutchGauge" class="clutchGauge hidden">
+    <div class="cgLabel">التعشيق</div>
+    <div class="cgTrack"><span class="cgBite"></span><i id="cgFill"></i></div>
+  </div>
+
+  <div id="navChip" class="navChip hidden"><b id="navDist">—</b><span>وجهتك</span><i id="navArrow">▲</i></div>
+  <div id="toast" class="toast hidden"></div>
+  <div id="noFuel" class="noFuel hidden">خلص البنزين <button id="noFuelBtn">هات بنزين</button></div>
+  <div id="stalled" class="stalled hidden">العربية بطلت — دوس مارش</div>
+
+  <div id="prompt" class="prompt hidden">
+    <div id="promptText"></div>
+    <div class="pbtns">
+      <button id="pYes">اركبه</button>
+      <button id="pHaggle">فاصل</button>
+      <button id="pNo">سيبه</button>
+    </div>
+  </div>
+
+  <!-- controls: three zones that never overlap -->
+  <div id="controls">
+    <div class="zone left">
+      <div class="wheelCol">
+      <button id="btnHorn" class="horn">كلاكس</button>
+      <div id="steerPad" class="steerPad">
+        <button id="steerL" class="steerBtn" aria-label="شمال">◀</button>
+        <button id="steerR" class="steerBtn" aria-label="يمين">▶</button>
+      </div>
+      <div id="wheel" class="wheel hideWheel">
+        <div class="wheelInner" id="wheelInner">
+          <div class="spoke s1"></div><div class="spoke s2"></div><div class="spoke s3"></div>
+          <div class="hub"></div>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div class="zone mid">
+      <div class="barPedal clutchBar" id="btnClutch"><i class="pfill"></i><b>دبرياج</b></div>
+    </div>
+
+    <div class="zone right">
+      <div id="shifter" class="shifter">
+        <div class="gate">
+          <div class="slot" data-gear="1" style="left:16%;top:14%">١</div>
+          <div class="slot" data-gear="3" style="left:50%;top:14%">٣</div>
+          <div class="slot" data-gear="5" style="left:84%;top:14%">٥</div>
+          <div class="slot n" data-gear="0" style="left:50%;top:50%">N</div>
+          <div class="slot" data-gear="2" style="left:16%;top:86%">٢</div>
+          <div class="slot" data-gear="4" style="left:50%;top:86%">٤</div>
+          <div class="slot" data-gear="-1" style="left:84%;top:86%">R</div>
+          <div id="knob" class="knob"></div>
+        </div>
+        <div class="gearLabel" id="gearLabel">N</div>
+      </div>
+      <div class="pedals">
+        <div class="barPedal brakeBar" id="btnBrake"><i class="pfill"></i><b>فرامل</b></div>
+        <div class="barPedal gasBar" id="btnGas"><i class="pfill"></i><b>بنزين</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="riderBubble" class="hidden"><b></b><span></span><div class="rbBtns"><button id="rbYes">أيوه</button><button id="rbNo">لأ</button></div></div>
+  <div id="paxArrow" class="hidden"><i>➤</i><b>0 م</b><span>أقرب راكب</span></div>
+  <button id="btnStart" class="startBtn hidden">مارش</button>
+  <button id="btnPause" class="roundBtn pauseBtn">❚❚</button>
+  <button id="btnRev" class="roundBtn revBtn">R</button>
+  <button id="btnZoom" class="roundBtn zoomBtn">⤢</button>
+  <button id="btnCam" class="roundBtn camBtn">🎥 كاميرا</button>
+  <button id="btnMute" class="roundBtn muteBtn">🔊</button>
+</div>
+
+<!-- ================= START ================= -->
+<div id="start">
+  <div class="menuScrim"></div>
+  <div class="startCard">
+    <div class="brand">
+      <div class="brandMark">م</div>
+      <div>
+        <h1>المشروع</h1>
+        <span>ميكروباص إسكندرية</span>
+      </div>
+    </div>
+    <p class="lead">لف في شوارع إسكندرية، لمّ الركاب، ووصّلهم.</p>
+
+    <div class="modeSeg">
+      <button class="seg" data-mode="auto">أوتوماتيك</button>
+      <button class="seg" data-mode="manual">مانويل</button>
+    </div>
+
+    <div class="menuBtns">
+      <button id="btnPlay" class="menuPrimary">العب</button>
+      <button id="btnGarageMenu" class="menuGhost">الجراج</button>
+      <button id="btnSettingsMenu" class="menuGhost">الإعدادات</button>
+      <button id="btnAccount" class="menuGhost">حسابي</button>
+      <button id="btnPack" class="menuGhost packBtn">نزّل موارد اللعبة (٦٩ ميجا)</button>
+      <div id="packBar" class="hidden"><i></i><b>بيتحمّل…</b></div>
+      <button id="btnZero" class="menuGhost zeroBtn">وضع البداية من الصفر</button>
+    </div>
+
+    <div class="startFoot">
+      <span class="credit">الخرايط والمباني من OpenStreetMap — © OpenStreetMap contributors (ODbL)</span>
+      <span class="credit">موديلات بشر: Nilda (kelvin-carvalho) و Ankit (adam.1980) و Jane (pinckneyb) من Sketchfab — CC-BY</span>
+      <span class="credit">عربيات: mmcworks و barbo-autos و Max-7215 من Sketchfab — CC-BY</span>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PAUSE ================= -->
+<div id="pause" class="hidden">
+  <div class="pauseCard">
+    <b class="pauseTitle">وقفة</b>
+    <button id="btnResume" class="menuPrimary">استكمال</button>
+    <button id="btnEat" class="menuGhost">اكل من الكشك — ٢٠ جنيه</button>
+    <button id="btnSleep" class="menuGhost">نام في البيت</button>
+    <div id="dailyBox" class="dailyBox"><b>مهام اليوم</b><div id="dailyList"></div><span id="dailyStreak"></span></div>
+    <button id="btnPauseShop" class="menuGhost">المتجر والدهان</button>
+    <button id="btnPauseSettings" class="menuGhost">الإعدادات</button>
+    <button id="btnQuit" class="menuGhost danger">خروج للقايمة</button>
+  </div>
+</div>
+
+<!-- ================= DAY SUMMARY ================= -->
+<div id="daySum" class="hidden">
+  <div class="roomCard">
+    <div class="roomHead"><b>ملخص اليوم</b><button id="dsClose" class="xBtn">✕</button></div>
+    <div id="dsBossNote" class="dsNote">—</div>
+    <div class="dsGrid">
+      <div class="dsBox"><b id="dsMoney">0</b><span>كسبت</span></div>
+      <div class="dsBox"><b id="dsTrips">0</b><span>مشوار</span></div>
+      <div class="dsBox"><b id="dsRep">50</b><span>سمعتك</span></div>
+    </div>
+    <div class="dsMis">
+      <div class="dsRow"><span id="dsM1">وصّل ٥ ركاب</span><i id="dsM1Tick">○</i></div>
+      <div class="dsRow"><span id="dsM2">اكسب ٦٠ جنيه</span><i id="dsM2Tick">○</i></div>
+      <div class="dsRow"><span id="dsM3">قف في ٣ مواقف</span><i id="dsM3Tick">○</i></div>
+    </div>
+    <button id="dsNext" class="menuPrimary">يوم جديد</button>
+  </div>
+</div>
+
+<!-- ================= HOME ROOM ================= -->
+<div id="homeRoom" class="hidden">
+  <div class="roomCard">
+    <div class="roomHead"><b>بيتك</b><button id="roomClose" class="xBtn">✕</button></div>
+    <div class="roomArt">
+      <div class="roomBed">سرير</div>
+      <div class="roomKitchen">مطبخ</div>
+      <div class="roomPhone">تليفون</div>
+    </div>
+    <div class="roomBtns">
+      <button id="roomSleep" class="menuPrimary">نام</button>
+      <button id="roomEat" class="menuGhost">اكل من المطبخ — ٢٠ جنيه</button>
+      <button id="roomPhoneBtn" class="menuGhost">التليفون</button>
+      <button id="roomOut" class="menuGhost">اطلع للشارع</button>
+    </div>
+    <div id="roomUp" class="roomUp"></div>
+    <div class="roomNote" id="roomNote">طاقتك وجودك في البيت</div>
+  </div>
+</div>
+
+<!-- ================= SETTINGS ================= -->
+<div id="settings" class="hidden">
+  <div class="setCard">
+    <div class="setHead">
+      <b>الإعدادات</b>
+      <button id="setClose" class="xBtn">✕</button>
+    </div>
+    <div class="setScroll">
+      <div class="setGroup">الجرافيك</div>
+      <div class="setRow"><span>الجودة</span>
+        <div class="seg3" id="setQuality">
+          <button data-q="low">خفيفة</button><button data-q="med" class="active">متوسطة</button><button data-q="high">عالية</button>
+        </div>
+      </div>
+      <div class="setRow"><span>الظلال</span><label class="switch"><input type="checkbox" id="setShadows" checked><i></i></label></div>
+      <div class="setRow"><span>الضباب</span><input id="setFog" type="range" min="0" max="100" value="55"></div>
+      <div class="setRow"><span>مدى الرؤية</span><input id="setView" type="range" min="250" max="900" value="520"></div>
+      <div class="setRow"><span>عربيات الشارع</span><input id="setTraffic" type="range" min="0" max="30" value="22"></div>
+      <div class="setRow"><span>الناس في الشارع</span><input id="setPeds" type="range" min="0" max="70" value="45"></div>
+      <div class="setRow"><span>مقياس الأداء (FPS)</span><label class="switch"><input type="checkbox" id="setFps"><i></i></label></div>
+
+      <div class="setGroup">السواقة</div>
+      <div class="setRow"><span>ناقل الحركة</span>
+        <div class="seg3" id="setGearMode">
+          <button data-m="auto" class="active">أوتوماتيك</button><button data-m="manual">مانويل</button>
+        </div>
+      </div>
+      <div class="setRow"><span>إيد السواقة</span>
+        <div class="seg3" id="setHand">
+          <button data-h="right" class="active">يمين</button><button data-h="left">شمال</button>
+        </div>
+      </div>
+      <div class="setRow"><span>حساسية الدركسيون</span><input id="setSteer" type="range" min="50" max="150" value="100"></div>
+      <div class="setRow"><span>علامة الركاب على الخريطة</span><label class="switch"><input type="checkbox" id="setPaxMarker" checked><i></i></label></div>
+      <div class="setRow"><span>حساسية الخريطة</span><input id="setMapSens" type="range" min="50" max="300" value="170"></div>
+      <div class="setRow"><span>مساعد الدبرياج</span><input id="setClutch" type="range" min="0" max="100" value="70"></div>
+      <div class="setRow"><span>اهتزاز الكاميرا</span><input id="setShake" type="range" min="0" max="100" value="60"></div>
+      <div class="setRow"><span>صعوبة الفيزياء</span>
+        <div class="seg3" id="setDiff">
+          <button data-d="easy">سهل</button><button data-d="normal" class="active">عادي</button><button data-d="hard">واقعي</button>
+        </div>
+      </div>
+
+      <div class="setGroup">الصوت</div>
+      <div class="setRow"><span>الموسيقى</span><input id="setMusic" type="range" min="0" max="100" value="40"></div>
+      <div class="setRow"><span>المؤثرات</span><input id="setSfx" type="range" min="0" max="100" value="75"></div>
+      <div class="setRow"><span>صوت الموتور</span><input id="setEngine" type="range" min="0" max="100" value="70"></div>
+      <div class="setRow"><span>كتم الصوت</span><label class="switch"><input type="checkbox" id="setMute"><i></i></label></div>
+      <div class="setRow"><span>راديو الميكروباص</span><label class="switch"><input type="checkbox" id="setRadio"><i></i></label></div>
+      <div class="setNote">الموسيقى: Kevin MacLeod (CC BY 4.0)، وباقي الأصوات من Freesound (CC0 / CC BY).</div>
+
+      <div class="setGroup">عام</div>
+      <div class="setRow"><span>اللغة</span>
+        <select id="setLang"><option value="ar">العربية</option></select>
+      </div>
+      <div class="setRow"><span>حفظ التقدم</span><button id="setSave" class="miniBtn">احفظ دلوقتي</button></div>
+      <button id="setQuit" class="menuGhost danger wide">خروج للقايمة</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CAREER ================= -->
+<div id="career" class="hidden">
+  <div class="careerCard">
+    <div class="setHead">
+      <b>من غير ميكروباص</b>
+      <button id="careerClose" class="xBtn">✕</button>
+    </div>
+    <div class="careerScroll">
+      <p class="accNote">معاك <b id="careerMoney">250</b> جنيه. اشتغل شغلانة النهاردة، حوّش، وبعدين هات ميكروباص مستعمل من الجراج.</p>
+      <div id="jobList" class="jobList"></div>
+      <div id="shiftBox" class="shiftBox hidden">
+        <div class="shiftTitle" id="shiftTitle">شغال…</div>
+        <div class="shiftBar"><i id="shiftFill"></i></div>
+        <div class="shiftHint">اضغط وامسك «اشتغل» لحد ما الشيفت يخلص</div>
+        <button id="shiftWork" class="menuPrimary">اشتغل</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SHOP / GARAGE ================= -->
+<div id="shop" class="hidden">
+  <div class="shopCard">
+    <div class="shopHead">
+      <b>الجراج</b>
+      <span id="shopMoney">0 جنيه</span>
+      <button id="shopClose" class="xBtn">✕</button>
+    </div>
+    <div class="shopTabs">
+      <button class="tab" data-tab="buses">عربيات</button>
+      <button class="tab active" data-tab="paint">ألوان</button>
+      <button class="tab" data-tab="up">ترقيات</button>
+    </div>
+    <div id="shopBody" class="shopBody"></div>
+    <div class="scrollHint" id="shopHint">اسحب لتحت</div>
+  </div>
+</div>
+
+<!-- ================= ACCOUNT ================= -->
+<div id="account" class="hidden">
+  <div class="accCard">
+    <div class="accHead"><b>حسابك</b><button id="accClose">✕</button></div>
+    <p class="accNote">التقدم محفوظ على الجهاز دلوقتي. الحساب (إيميل/جوجل) محتاج إعداد من برّه وهيتوصل بعدين.</p>
+    <div class="accStat">الفلوس: <b id="accMoney">0</b> جنيه</div>
+    <div class="accStat">المشاوير المكتملة: <b id="accTrips">0</b></div>
+    <button id="accReset" class="ghost">مسح التقدم</button>
+  </div>
+</div>
+
+<div id="rotate"><div>لف الموبايل</div><div class="rotIcon">⟳</div><div class="rotSub">اللعبة بالعرض. لُف الموبايل على جنبه وارجع تاني.</div></div>
+
+
+<script type="importmap">
+{ "imports": { "three": "./pack/vendor/three/three.module.js" } }
+</script>
+<script src="phone.js"></script>
+  <script type="module" src="game.js"></script>
+<button id="btnStreet" class="hidden" style="position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:60;background:#f2b23a;color:#20180c;border:0;border-radius:12px;padding:10px 18px;font-family:inherit;font-size:15px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.45)">رجّعني للشارع</button>
+<script>
+// --- offline: register the worker on the very first open, then store every file
+(function () {
+  const KEY = 'mashrou3.offline.v1';
+  const bar = () => document.getElementById('offlineBar');
+  const mb = (b) => (b / 1048576).toFixed(b > 10485760 ? 0 : 1);
+  const store = {
+    read() { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } },
+    write(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} },
+  };
+  function paint(pct, text, sub, done) {
+    const b = bar(); if (!b) return;
+    b.classList.remove('hidden');
+    b.classList.toggle('ready', !!done);
+    const fill = b.querySelector('i'); if (fill) fill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+    const t = b.querySelector('b'); if (t) t.textContent = text;
+    const sp = b.querySelector('span'); if (sp) sp.textContent = sub || '';
+  }
+  function status(msg) {
+    const st = document.getElementById('offlineStatus');
+    if (st) st.textContent = msg;
+  }
+  window.__offlinePaint = paint;
+  window.__buildTag = 'warmgate2';
+  if (!('serviceWorker' in navigator)) { status('المتصفح ده مش بيدعم التخزين أوفلاين'); return; }
+
+  const saved = store.read();
+  if (saved.done) { status('جاهزة أوفلاين ✓ ' + saved.mb + ' ميجا'); window.__offlineReady = true; }
+  else if (saved.files) { status('متخزن ' + saved.files + ' من ' + (saved.total || '?') + ' ملف'); }
+
+  navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.type === 'wiped') {
+      store.write({}); status('التخزين اتشال'); paint(0, 'التخزين اتشال — هينزل تاني لما تلعب', '', false);
+      setTimeout(() => { const b = bar(); if (b) b.classList.add('hidden'); }, 3000);
+      return;
+    }
+    if (d.type !== 'warm-progress') return;
+    // a status report is not a download: never show the big bar for it
+    if (d.state && !d.done) {
+      status('متخزن ' + d.from + ' من ' + d.total + ' ملف');
+      return;
+    }
+    const pct = Math.round((d.from / Math.max(1, d.total)) * 100);
+    const mbDone = mb(d.bytes || 0), mbAll = mb(d.totalBytes || 0);
+    store.write({ files: d.from, total: d.total, mb: mbAll, done: !!d.done });
+    status(d.done ? ('جاهزة أوفلاين ✓ ' + mbAll + ' ميجا') : ('بيتخزن ' + mbDone + ' من ' + mbAll + ' ميجا — ' + pct + '%'));
+    if (d.done) {
+      window.__offlineReady = true;
+      try {
+        const pk = JSON.parse(localStorage.getItem('mashrou3.pack.v1') || '{}');
+        if (pk.doneAll) document.getElementById('offlineStatus') && (document.getElementById('offlineStatus').textContent = 'جاهزة أوفلاين ✓ + الموارد');
+      } catch (e) {}
+      paint(100, 'جاهزة أوفلاين ✓', ' ' + mbAll + ' ميجا متخزنة — هتفتح منغير نت', true);
+      setTimeout(() => { const b = bar(); if (b) b.classList.add('hidden'); }, 6000);
+    } else {
+      paint(pct, 'بيتخزن على التليفون… ' + pct + '%', mbDone + ' / ' + mbAll + ' ميجا · ' + d.from + ' من ' + d.total + ' ملف', false);
+    }
+  });
+
+  const ctrl = () => navigator.serviceWorker.controller;
+  const send = (msg) => { const c = ctrl(); if (c) c.postMessage(msg); };
+  window.addEventListener('load', () => {
+    // the game opens first. The big download only starts when the player is in a
+    // menu or paused, never while driving — on a phone that download alone is a slideshow
+    navigator.serviceWorker.ready.then(() => {
+      setTimeout(() => send({ type: 'warm-state' }), 800);
+      const startWarm = () => {
+        if (window.__warmStarted) return;
+        window.__warmStarted = true;
+        send({ type: 'warm', from: 0 });
+      };
+      window.__startWarm = startWarm;
+      // only while the game is paused: never during the first open and never while driving
+      let pausedFor = 0;
+      setInterval(() => {
+        const paused = !document.getElementById('pause').classList.contains('hidden');
+        pausedFor = paused ? pausedFor + 1 : 0;
+        if (pausedFor >= 2) startWarm();
+      }, 2000);
+    });
+    // the settings screen can ask again at any time
+    const btn = document.getElementById('setOfflineNow');
+    if (btn) btn.addEventListener('click', () => { send({ type: 'warm', from: 0 }); paint(0, 'بنزّل…', '', false); });
+    const wipe = document.getElementById('setOfflineWipe');
+    if (wipe) wipe.addEventListener('click', () => send({ type: 'wipe' }));
+  });
+})();
+</script>
+
+<script>
+// --- resource pack: high-resolution textures, downloaded in stages and kept on the phone
+(function () {
+  const KEY = 'mashrou3.pack.v1';
+  const CACHE = 'nafas-pack-v1';
+  const btn = document.getElementById('btnPack');
+  const bar = document.getElementById('packBar');
+  if (!btn) return;
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
+  const write = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
+  let man = null, busy = false;
+  const paint = (pct, txt) => {
+    if (!bar) return;
+    bar.classList.remove('hidden');
+    bar.querySelector('i').style.width = pct + '%';
+    bar.querySelector('b').textContent = txt;
+  };
+  function label() {
+    const st = read();
+    if (st.doneAll && man) { btn.textContent = 'الموارد نزلت ✓ (' + man.mb + ' ميجا)'; btn.classList.add('done'); return; }
+    btn.textContent = 'نزّل موارد اللعبة' + (man ? ' (' + man.mb + ' ميجا)' : '');
+  }
+  async function load() {
+    try { man = await (await fetch('packs.json', { cache: 'reload' })).json(); } catch (e) { man = null; }
+    label();
+  }
+  async function download() {
+    if (busy || !man) return;
+    busy = true;
+    btn.disabled = true;
+    const cache = await caches.open(CACHE);
+    const done = new Set(read().done || []);
+    const totalBytes = man.total || man.bytes || 1;
+    // count what is already on the phone first, so the bar starts where the work is
+    let bytes = 0;
+    for (const ch of man.chunks) if (done.has(ch.id)) bytes += ch.mb * 1048576;
+    let filesDone = 0, filesAll = 0;
+    for (const ch of man.chunks) if (!done.has(ch.id)) filesAll += ch.files.length;
+    const paintNow = () => {
+      const pct = Math.min(99, Math.round((bytes / totalBytes) * 100));
+      const mb = (bytes / 1048576).toFixed(1);
+      paint(pct, 'بيتحمّل ' + pct + '٪ — ' + mb + ' / ' + man.mb + ' ميجا' +
+        (filesAll ? ' · ' + filesDone + ' من ' + filesAll + ' ملف' : ''));
+    };
+    paintNow();
+    for (const ch of man.chunks) {
+      if (done.has(ch.id)) continue;
+      for (let i = 0; i < ch.files.length; i += 6) {
+        const slice = ch.files.slice(i, i + 6);
+        await Promise.all(slice.map(async (u) => {
+          try {
+            const have = await cache.match(u);
+            if (have) {
+              const b0 = await have.blob();
+              if (b0.size > 0) { bytes += b0.size; filesDone++; return; }
+            }
+            const res = await fetch(u, { cache: 'reload' });
+            if (!res || !res.ok) return;
+            const blob = await res.blob();
+            if (!blob.size) return;
+            await cache.put(u, new Response(blob, { headers: { 'content-type': res.headers.get('content-type') || 'application/octet-stream' } }));
+            bytes += blob.size;
+            filesDone++;
+          } catch (e) {
+          } finally {
+            paintNow();
+          }
+        }));
+      }
+      done.add(ch.id);
+      write({ done: [...done] });
+    }
+    paint(100, 'الموارد نزلت ✓ ' + man.mb + ' ميجا');
+    write({ done: [...done], doneAll: true });
+    label();
+    setTimeout(() => bar.classList.add('hidden'), 4000);
+    busy = false;
+    btn.disabled = false;
+  }
+  btn.addEventListener('click', download);
+  window.__pack = async () => {
+    const c = await caches.open(CACHE);
+    return { files: (await c.keys()).length, done: !!read().doneAll, mb: man ? man.mb : null };
+  };
+  window.addEventListener('load', () => { load(); setTimeout(load, 3000); });
+})();
+</script>
+  <div id="offlineBar" class="hidden"><i></i><b>بيتخزن على التليفون…</b><span></span></div>
+</body>
+</html>

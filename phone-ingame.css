@@ -1,0 +1,88 @@
+/* ============================================================
+   phone-ingame.css — how the phone sits inside the game
+   على الموبايل بالعرض التليفون بيملا الشاشة زي تليفون حقيقي متمسك بالعرض:
+   حواف سودة، نوتش على الجنبة، وشريط تحت.
+   ============================================================ */
+
+@media (orientation: landscape) and (max-height: 620px) {
+  .m3p {
+    padding: 5px;
+    background: rgba(3, 5, 8, 0.84);
+  }
+  .m3p-frame {
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border-radius: 26px;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow:
+      0 0 0 6px #05070a,
+      0 0 0 7px rgba(255, 255, 255, 0.09),
+      0 16px 40px rgba(0, 0, 0, 0.62);
+  }
+  /* النوتش على الجنبة */
+  .m3p-frame::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    right: -1px;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 72px;
+    border-radius: 8px;
+    background: #05070a;
+    z-index: 40;
+    pointer-events: none;
+  }
+  /* شريط الهوم تحت */
+  .m3p-frame::after {
+    content: "";
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 104px;
+    height: 4px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.28);
+    z-index: 40;
+    pointer-events: none;
+  }
+}
+
+/* الشاشة الرئيسية على العرض: 6 مربعات في صفين بدل ما تحتاج سكرول */
+@media (orientation: landscape) and (max-height: 620px) {
+  .m3p-home-top { padding: 2px 14px 8px; }
+  .m3p-name { font-size: 19px; }
+  .m3p-grid { grid-template-columns: repeat(3, 1fr); gap: 9px; padding: 0 14px; }
+  .m3p-tile { min-height: 84px; gap: 8px; padding: 9px 11px; }
+  .m3p-tile-ico { width: 32px; height: 32px; border-radius: 9px; }
+  .m3p-tile-ico svg { width: 17px; height: 17px; }
+  .m3p-tile b { font-size: 14px; }
+  .m3p-tile span.m3p-sub { font-size: 11px; }
+  .m3p-pad { padding: 0 14px; }
+  .m3p-scroll { padding-bottom: 10px; }
+}
+
+/* المسافة في قايمة الخريطة كانت بتتقسم سطرين ويتقطع حرف «م» على الحافة */
+.m3p-row-side {
+  display: block;
+  flex: 0 0 auto;
+  max-width: 42%;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 12.5px;
+  line-height: 1.3;
+  padding-inline-start: 6px;
+}
+
+/* شاشة المكالمة على العرض: تصغير بسيط عشان «لو مردش هيرجع لوحده» تبان جوه */
+@media (orientation: landscape) and (max-height: 620px) {
+  .m3p-avatar { width: 66px; height: 66px; }
+  .m3p-avatar svg { width: 30px; height: 30px; }
+  .m3p-call-name { font-size: 20px; }
+  .m3p-call-num { font-size: 12px; }
+  .m3p-call-actions { gap: 22px; padding-bottom: 4px; }
+  .m3p-call-btn { width: 56px; height: 56px; }
+}

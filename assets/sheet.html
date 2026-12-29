@@ -1,0 +1,33 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#141a20}canvas{display:block}</style></head><body>
+<canvas id="cv"></canvas>
+<script type="importmap">{ "imports": { "three": "../vpack/vendor/three/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from '../vpack/vendor/three/jsm/loaders/GLTFLoader.js';
+const M=['street_lamp_01','street_lamp_02','concrete_road_barrier','concrete_road_barrier_02','bench_vice_01','covered_car','old_tyre','rusted_wheel_rim_01','WetFloorSign_01'];
+const T=340, COLS=3, ROWS=Math.ceil(M.length/COLS);
+const cv=document.getElementById('cv'); cv.width=COLS*T; cv.height=ROWS*T;
+const ctx=cv.getContext('2d'); ctx.fillStyle='#141a20'; ctx.fillRect(0,0,cv.width,cv.height);
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(T,T);
+r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.05;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x232a31);
+scene.add(new THREE.HemisphereLight(0xdfeaf5,0x40382e,1.6));
+const d=new THREE.DirectionalLight(0xfff3e0,2.6); d.position.set(4,6,5); scene.add(d);
+const cam=new THREE.PerspectiveCamera(38,1,0.01,500);
+const L=new GLTFLoader();
+for(let i=0;i<M.length;i++){
+  try{
+    const g=await L.loadAsync(`models/props/${M[i]}.glb`);
+    const o=g.scene; scene.add(o);
+    const box=new THREE.Box3().setFromObject(o), size=box.getSize(new THREE.Vector3()), c=box.getCenter(new THREE.Vector3());
+    const rad=Math.max(size.x,size.y,size.z)*1.8;
+    cam.position.set(c.x+rad*0.7,c.y+rad*0.45,c.z+rad*0.7); cam.lookAt(c); cam.updateProjectionMatrix();
+    r.render(scene,cam);
+    const x=(i%COLS)*T, y=Math.floor(i/COLS)*T;
+    ctx.drawImage(r.domElement,x,y);
+    ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect(x,y+T-22,T,22);
+    ctx.fillStyle='#cfe0ec'; ctx.font='13px system-ui'; ctx.fillText(M[i],x+7,y+T-7);
+    scene.remove(o);
+  }catch(e){ console.log('FAIL',M[i],e.message); }
+}
+</script></body></html>

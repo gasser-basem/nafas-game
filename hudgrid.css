@@ -1,0 +1,127 @@
+
+/* ===== one grid for the small buttons: same size, same gap, one row =====
+   top bar reads left to right: minimap | tools | gauges. Nothing sits on the road. */
+.roundBtn{
+  position:absolute;width:44px;height:44px;min-width:44px;min-height:44px;
+  border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:16px;line-height:1;padding:0;top:calc(8px + env(safe-area-inset-top));
+}
+.shopBtn{left:calc(150px + env(safe-area-inset-left))}
+.zoomBtn{left:calc(202px + env(safe-area-inset-left))}
+.pauseBtn{left:calc(254px + env(safe-area-inset-left))}
+.muteBtn{left:calc(306px + env(safe-area-inset-left))}
+.camBtn{
+  right:calc(10px + env(safe-area-inset-right));top:calc(96px + env(safe-area-inset-top));
+  width:44px;height:44px;min-width:44px;min-height:44px;border-radius:12px;font-size:11px;
+}
+@media (max-width:720px){
+  .shopBtn{left:calc(140px + env(safe-area-inset-left))}
+  .zoomBtn{left:calc(190px + env(safe-area-inset-left))}
+  .pauseBtn{left:calc(240px + env(safe-area-inset-left))}
+  .muteBtn{left:calc(290px + env(safe-area-inset-left))}
+}
+
+/* the phone button leaves the gauges alone: it lives under the minimap */
+.tabletBtn{
+  position:fixed!important;right:auto!important;
+  left:calc(8px + env(safe-area-inset-left))!important;
+  top:calc(168px + env(safe-area-inset-top))!important;
+  width:44px!important;height:44px!important;border-radius:12px!important;
+  font-size:11px!important;padding:0!important;display:flex!important;
+  align-items:center!important;justify-content:center!important;
+}
+
+/* nearest waiting rider: an arrow that turns with the camera */
+#paxArrow{
+  position:fixed;left:calc(8px + env(safe-area-inset-left));
+  top:calc(220px + env(safe-area-inset-top));
+  width:64px;height:64px;border-radius:14px;z-index:22;
+  background:linear-gradient(180deg,rgba(14,22,34,.82),rgba(8,14,22,.9));
+  border:1px solid rgba(240,196,100,.45);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  color:#f0c464;font-family:inherit;pointer-events:none;
+}
+#paxArrow i{font-style:normal;font-size:20px;line-height:1;transition:transform .12s linear;color:#f0c464}
+#paxArrow b{font-size:11px;font-weight:700;color:#f4ead2}
+#paxArrow span{font-size:8px;opacity:.7;color:#f4ead2}
+
+/* offline: the phone is storing the game */
+#offlineBar{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(10px + env(safe-area-inset-bottom));width:min(320px,70vw);height:34px;
+  border-radius:10px;overflow:hidden;z-index:40;
+  background:rgba(8,14,22,.88);border:1px solid rgba(120,180,255,.25);
+  display:flex;align-items:center;justify-content:center;
+}
+#offlineBar i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(80,150,220,.35);transition:width .3s}
+#offlineBar b{position:relative;font-size:11px;color:#e8f2ff;font-weight:600;font-family:inherit}
+
+/* R sits at the end of the same tool row */
+.revBtn{left:calc(358px + env(safe-area-inset-left))!important;font-weight:800;font-size:15px}
+.revBtn.on{background:linear-gradient(180deg,rgba(190,60,50,.95),rgba(110,25,20,.95));border-color:rgba(255,150,140,.6)}
+@media (max-width:720px){.revBtn{left:calc(340px + env(safe-area-inset-left))!important}}
+
+/* offline bar: two lines, and a green "ready" state */
+#offlineBar{height:44px;flex-direction:column;gap:1px;padding:4px 8px}
+#offlineBar span{position:relative;font-size:9px;color:#9fc4e8;font-family:inherit;direction:ltr}
+#offlineBar.ready{background:rgba(12,40,26,.92);border-color:rgba(80,220,140,.5)}
+#offlineBar.ready i{background:rgba(70,200,120,.45)}
+#offlineBar.ready b{color:#b9f5cf}
+
+/* resource pack button + bar on the start menu */
+.packBtn{border-color:rgba(120,200,255,.35)!important}
+.packBtn.done{border-color:rgba(90,220,150,.45)!important;color:#b9f5cf!important}
+#packBar{position:relative;width:min(320px,80vw);height:26px;border-radius:8px;overflow:hidden;
+  background:rgba(8,14,22,.9);border:1px solid rgba(120,180,255,.25);margin:6px auto 0;display:flex;align-items:center;justify-content:center}
+#packBar i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(80,150,220,.4);transition:width .25s}
+#packBar b{position:relative;font-size:11px;color:#e8f2ff;font-family:inherit}
+
+/* the rider talks: a small speech bubble above the pedals, never over the road view */
+#riderBubble{
+  position:fixed;left:50%;transform:translateX(-50%);
+  bottom:calc(196px + env(safe-area-inset-bottom));max-width:min(420px,72vw);
+  padding:8px 12px;border-radius:12px;z-index:38;pointer-events:none;
+  background:rgba(10,16,24,.9);border:1px solid rgba(255,209,102,.35);
+  box-shadow:0 8px 22px rgba(0,0,0,.45);
+  display:flex;flex-direction:column;gap:2px;direction:rtl;
+}
+#riderBubble b{font-size:11px;color:#ffd166;font-weight:800}
+#riderBubble span{font-size:12.5px;color:#eef4fb;line-height:1.35}
+@media (max-height:420px){#riderBubble{bottom:calc(172px + env(safe-area-inset-bottom))}}
+#riderBubble .rbBtns{display:flex;gap:8px;margin-top:6px;pointer-events:auto}
+#riderBubble .rbBtns.hidden{display:none}
+#riderBubble .rbBtns button{flex:1;padding:7px 10px;border-radius:9px;border:1px solid rgba(255,255,255,.18);
+  background:rgba(255,209,102,.14);color:#ffe6a8;font-family:inherit;font-size:12px;font-weight:700}
+#riderBubble .rbBtns button:last-child{background:rgba(255,255,255,.06);color:#cfd8e3}
+
+/* daily missions inside the pause card */
+.dailyBox{width:100%;margin:6px 0 10px;padding:9px 11px;border-radius:12px;
+  background:rgba(255,209,102,.07);border:1px solid rgba(255,209,102,.22);direction:rtl}
+.dailyBox b{display:block;font-size:12px;color:#ffd166;margin-bottom:5px}
+.dailyRow{display:flex;justify-content:space-between;font-size:11.5px;color:#dbe6f2;padding:2px 0}
+.dailyRow.done{color:#8fe3b0}
+.dailyRow i{font-style:normal;color:#9fb3c8}
+#dailyStreak{display:block;margin-top:5px;font-size:10.5px;color:#9fb3c8}
+
+/* map details card */
+.bmInfo{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));
+  width:min(420px,86vw);padding:10px 12px;border-radius:14px;z-index:6;direction:rtl;
+  background:rgba(8,14,22,.95);border:1px solid rgba(255,209,102,.35);box-shadow:0 10px 26px rgba(0,0,0,.5)}
+.bmInfo b{display:block;font-size:13px;color:#ffd166}
+.bmInfo span{display:block;font-size:11px;color:#9fb3c8;margin-top:2px}
+.bmInfoRow{display:flex;gap:8px;margin-top:8px}
+.bmInfoRow button{flex:1;padding:8px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.16);
+  background:rgba(255,209,102,.14);color:#ffe6a8;font-family:inherit;font-size:12px;font-weight:700}
+.bmInfoRow button:last-child{flex:0 0 40px;background:rgba(255,255,255,.06);color:#cfd8e3}
+.dsNote{font-size:11px;color:#9fb3c8;line-height:1.5;margin:0 0 8px;direction:rtl}
+.itemBtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.itemBtns button{flex:1;min-width:88px}
+.roomUp{margin:8px 0;display:flex;flex-direction:column;gap:6px}
+.roomRow{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:7px 10px}
+.roomRow span{font-size:12px;color:#e6eef8;display:flex;flex-direction:column}
+.roomRow span i{font-style:normal;font-size:10px;color:#8fa5bb;margin-top:2px}
+.roomRow button{flex:0 0 auto;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,209,102,.35);
+  background:rgba(255,209,102,.14);color:#ffe6a8;font-family:inherit;font-size:11px;font-weight:700}
+.roomRow.done span{color:#8fe3b0}
+.roomCard.comfy{box-shadow:0 0 0 1px rgba(120,230,170,.35), 0 12px 30px rgba(0,0,0,.5)}

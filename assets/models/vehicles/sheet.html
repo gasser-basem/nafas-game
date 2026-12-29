@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#141a20}canvas{display:block}</style></head><body>
+<canvas id="cv"></canvas>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from './vendor/three/jsm/loaders/GLTFLoader.js';
+const M=[
+ ['minibus_worn','ميكروباص قديم متهالك','4.70 × 1.70 × 2.00'],
+ ['minibus_striped','ميكروباص بشريط ألوان','4.70 × 1.70 × 2.00'],
+ ['minibus_private','ميكروباص ملاكي','4.70 × 1.70 × 2.00'],
+ ['sedan_white','سيدان','4.50 × 1.75 × 1.46'],
+ ['hatchback_grey','هاتشباك','3.86 × 1.62 × 1.44'],
+ ['tuktuk_blue','توك توك','2.80 × 1.26 × 1.70'],
+];
+const T=430, H=330, COLS=3, ROWS=2;
+const cv=document.getElementById('cv'); cv.width=COLS*T; cv.height=ROWS*H;
+const ctx=cv.getContext('2d'); ctx.fillStyle='#141a20'; ctx.fillRect(0,0,cv.width,cv.height);
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+r.setSize(T,H); r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=1.0;
+r.shadowMap.enabled=true; r.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x1d242b);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60), new THREE.MeshStandardMaterial({color:0x54534f, roughness:.95}));
+ground.rotation.x=-Math.PI/2; ground.receiveShadow=true; scene.add(ground);
+scene.add(new THREE.HemisphereLight(0xdfeaf5,0x6d6558,1.25));
+const sun=new THREE.DirectionalLight(0xfff3e0,2.8); sun.position.set(-5,8,6); sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6}); sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun);
+const cam=new THREE.PerspectiveCamera(38,T/H,0.05,200);
+const L=new GLTFLoader();
+for(let i=0;i<M.length;i++){
+  const [file,ar,size]=M[i];
+  const g=await L.loadAsync(`assets/${file}.glb`);
+  const o=g.scene; o.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
+  scene.add(o);
+  const box=new THREE.Box3().setFromObject(o), c=box.getCenter(new THREE.Vector3());
+  const rad=Math.max(box.getSize(new THREE.Vector3()).x,box.getSize(new THREE.Vector3()).y,box.getSize(new THREE.Vector3()).z);
+  cam.position.set(c.x+rad*1.05, c.y+rad*0.55, c.z-rad*1.25); cam.lookAt(c.x,c.y*0.95,c.z); cam.updateProjectionMatrix();
+  r.render(scene,cam);
+  const x=(i%COLS)*T, y=Math.floor(i/COLS)*H;
+  ctx.drawImage(r.domElement,x,y);
+  ctx.fillStyle='rgba(0,0,0,.62)'; ctx.fillRect(x,y+H-44,T,44);
+  ctx.fillStyle='#eaf2f8'; ctx.font='600 17px system-ui'; ctx.fillText(ar,x+12,y+H-24);
+  ctx.fillStyle='#9fb3c4'; ctx.font='13px system-ui'; ctx.fillText(size+' m',x+12,y+H-6);
+  scene.remove(o);
+}
+</script></body></html>
